@@ -11,12 +11,18 @@ services:
       - mysql_data:/var/lib/mysql
     networks:
       - revticket-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+        reservations:
+          memory: 512M
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
       interval: 30s
       timeout: 10s
       retries: 5
-    restart: unless-stopped
 
   mongodb:
     image: mongo:7.0
@@ -32,7 +38,6 @@ services:
       interval: 30s
       timeout: 10s
       retries: 5
-    restart: unless-stopped
 
   consul:
     image: consul:1.15
@@ -47,10 +52,9 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
-    restart: unless-stopped
 
   api-gateway:
-    image: revticket_microservices-api-gateway:latest
+    image: gnaneswara24/revticket-api-gateway:latest
     container_name: api-gateway
     ports:
       - "8080:8080"
@@ -63,9 +67,20 @@ services:
     networks:
       - revticket-network
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+        reservations:
+          memory: 256M
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
   user-service:
-    image: revticket_microservices-user-service:latest
+    image: gnaneswara24/revticket-user-service:latest
     container_name: user-service
     ports:
       - "8081:8081"
@@ -86,9 +101,20 @@ services:
     networks:
       - revticket-network
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+        reservations:
+          memory: 256M
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
   movie-service:
-    image: revticket_microservices-movie-service:latest
+    image: gnaneswara24/revticket-movie-service:latest
     container_name: movie-service
     ports:
       - "8082:8082"
@@ -107,7 +133,7 @@ services:
     restart: unless-stopped
 
   theater-service:
-    image: revticket_microservices-theater-service:latest
+    image: gnaneswara24/revticket-theater-service:latest
     container_name: theater-service
     ports:
       - "8083:8083"
@@ -126,7 +152,7 @@ services:
     restart: unless-stopped
 
   showtime-service:
-    image: revticket_microservices-showtime-service:latest
+    image: gnaneswara24/revticket-showtime-service:latest
     container_name: showtime-service
     ports:
       - "8084:8084"
@@ -145,7 +171,7 @@ services:
     restart: unless-stopped
 
   booking-service:
-    image: revticket_microservices-booking-service:latest
+    image: gnaneswara24/revticket-booking-service:latest
     container_name: booking-service
     ports:
       - "8085:8085"
@@ -164,7 +190,7 @@ services:
     restart: unless-stopped
 
   payment-service:
-    image: revticket_microservices-payment-service:latest
+    image: gnaneswara24/revticket-payment-service:latest
     container_name: payment-service
     ports:
       - "8086:8086"
@@ -185,13 +211,14 @@ services:
     restart: unless-stopped
 
   review-service:
-    image: revticket_microservices-review-service:latest
+    image: gnaneswara24/revticket-review-service:latest
     container_name: review-service
     ports:
       - "8087:8087"
     environment:
       MONGODB_URI: mongodb://mongodb:27017/review_service_db
       SPRING_CLOUD_CONSUL_HOST: consul
+      SPRING_DATA_MONGODB_URI: mongodb://mongodb:27017/review_service_db
     depends_on:
       mongodb:
         condition: service_healthy
@@ -200,14 +227,21 @@ services:
     networks:
       - revticket-network
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+        reservations:
+          memory: 256M
 
   search-service:
-    image: revticket_microservices-search-service:latest
+    image: gnaneswara24/revticket-search-service:latest
     container_name: search-service
     ports:
       - "8088:8088"
     environment:
       SPRING_CLOUD_CONSUL_HOST: consul
+      SPRING_AUTOCONFIGURE_EXCLUDE: org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
     depends_on:
       consul:
         condition: service_healthy
@@ -216,7 +250,7 @@ services:
     restart: unless-stopped
 
   notification-service:
-    image: revticket_microservices-notification-service:latest
+    image: gnaneswara24/revticket-notification-service:latest
     container_name: notification-service
     ports:
       - "8089:8089"
@@ -226,7 +260,11 @@ services:
       MAIL_PORT: ${MAIL_PORT:-587}
       MAIL_USERNAME: ${MAIL_USERNAME:-harshwarbhe18@gmail.com}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-hghtodqpoaubkqjh}
+      MONGODB_URI: mongodb://mongodb:27017/notification_service_db
+      SPRING_DATA_MONGODB_URI: mongodb://mongodb:27017/notification_service_db
     depends_on:
+      mongodb:
+        condition: service_healthy
       consul:
         condition: service_healthy
     networks:
@@ -234,7 +272,7 @@ services:
     restart: unless-stopped
 
   settings-service:
-    image: revticket_microservices-settings-service:latest
+    image: gnaneswara24/revticket-settings-service:latest
     container_name: settings-service
     ports:
       - "8090:8090"
@@ -253,12 +291,13 @@ services:
     restart: unless-stopped
 
   dashboard-service:
-    image: revticket_microservices-dashboard-service:latest
+    image: gnaneswara24/revticket-dashboard-service:latest
     container_name: dashboard-service
     ports:
       - "8091:8091"
     environment:
       SPRING_CLOUD_CONSUL_HOST: consul
+      SPRING_AUTOCONFIGURE_EXCLUDE: org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
     depends_on:
       consul:
         condition: service_healthy
@@ -267,7 +306,7 @@ services:
     restart: unless-stopped
 
   frontend:
-    image: revticket_microservices-frontend:latest
+    image: gnaneswara24/revticket-frontend:latest
     container_name: revticket-frontend
     ports:
       - "4200:80"
