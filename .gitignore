@@ -1,0 +1,28 @@
+# Build artifacts
+target/
+build/
+*.jar
+*.war
+
+# Docker
+.env
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Node modules
+node_modules/
+dist/
+
+# Database
+*.db
+*.sqlite
